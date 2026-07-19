@@ -42,3 +42,16 @@ class MessageOut(BaseModel):
 class MessageBulkSend(BaseModel):
     content: str = Field(..., min_length=1, max_length=1600)
     phones: list[str] = Field(..., min_length=1, description="Liste de numéros de téléphone")
+
+
+class SMSSend(BaseModel):
+    to: str = Field(..., min_length=8, max_length=20, description="Numéro de téléphone du destinataire")
+    text: str = Field(..., min_length=1, max_length=1600, description="Texte du message SMS")
+
+
+class SMSSendResponse(BaseModel):
+    success: bool
+    message_id: Optional[int] = None
+    provider_id: Optional[str] = None
+    status: str = "sent"
+    error: Optional[str] = None

@@ -3,7 +3,7 @@ from fastapi.security import APIKeyHeader
 from fastapi.middleware.cors import CORSMiddleware
 from .config import settings
 from .models.database import init_db
-from .routes import clients, messages
+from .routes import clients, messages, sms_direct
 
 api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
@@ -31,6 +31,7 @@ app.add_middleware(
 
 app.include_router(clients.router, prefix="/api", dependencies=[Depends(verify_api_key)])
 app.include_router(messages.router, prefix="/api", dependencies=[Depends(verify_api_key)])
+app.include_router(sms_direct.router, prefix="/api")
 
 
 @app.on_event("startup")
