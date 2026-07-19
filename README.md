@@ -1,6 +1,6 @@
 # SMS Notifications API
 
-API REST pour envoyer des SMS et notifications push a vos clients. Build avec **Python**, **FastAPI** et **SQLite**.
+API REST pour envoyer des SMS et notifications a vos clients. Build avec **Python**, **FastAPI** et **SQLite**. Optimisee pour le **Niger** (Moov, Airtel, Orange) et usage international.
 
 ---
 
@@ -9,12 +9,13 @@ API REST pour envoyer des SMS et notifications push a vos clients. Build avec **
 - Gestion complete des clients (CRUD + import en masse)
 - Envoi de SMS individuels ou en masse
 - Filtre par tags (ex: envoyer uniquement aux clients "vip")
-- 3 providers SMS : **Twilio**, **Free Mobile**, **Console** (test)
+- 6 providers SMS : **Moov Niger**, **Airtel Niger**, **Orange Niger**, **Twilio**, **Android Gateway**, **Console** (test)
+- Endpoint `/api/send` compatible avec les SaaS (Bearer token)
 - Envoi asynchrone (l'API ne bloque pas pendant l'envoi)
 - Historique complet des messages avec statuts
 - Statistiques d'envoi
 - Documentation Swagger automatique
-- Securite par cle API
+- Securite par cle API + Bearer token
 
 ---
 
@@ -51,21 +52,11 @@ pip install -r requirements.txt
 
 ### 4. Configurer l'environnement
 
-Copiez le fichier d'exemple et editez-le :
-
 ```bash
 copy .env.example .env
 ```
 
-Ouvrez le fichier `.env` avec un editeur de texte et configurez :
-
-```env
-# La cle API protege vos requetes (changez-la !)
-API_KEY=mon-cle-securisee-2024
-
-# Provider SMS : "console" | "twilio" | "freemobile"
-SMS_PROVIDER=console
-```
+Ouvrez le fichier `.env` et configurez votre provider.
 
 ### 5. Lancer le serveur
 
@@ -79,7 +70,6 @@ Ou double-cliquez sur **`run.bat`** (Windows).
 
 - **Documentation Swagger** : http://localhost:8000/docs
 - **Documentation ReDoc** : http://localhost:8000/redoc
-- **Page d'accueil** : http://localhost:8000
 
 ---
 
@@ -87,17 +77,66 @@ Ou double-cliquez sur **`run.bat`** (Windows).
 
 ### Option 1 : Console (pour tester)
 
-Aucune configuration necessaire. Les SMS sont affiches dans le terminal au lieu d'etre envoyes.
+Aucune configuration necessaire. Les SMS sont affiches dans le terminal.
 
 ```env
 SMS_PROVIDER=console
 ```
 
-### Option 2 : Twilio (recommande pour la production)
+### Option 2 : Moov Africa Niger
+
+1. Contacter Moov Niger pour acceder a l'API SMS
+2. Recuperer votre cle API et URL
+
+```env
+SMS_PROVIDER=moov_niger
+MOOV_NIGER_API_URL=https://api.sms.moov.ne/sms/send
+MOOV_NIGER_API_KEY=votre_cle_api_moov
+MOOV_NIGER_SENDER=MonSaaS
+```
+
+### Option 3 : Airtel Niger
+
+1. Contacter Airtel Niger pour acceder a l'API SMS
+2. Recuperer votre cle API
+
+```env
+SMS_PROVIDER=airtel_niger
+AIRTEL_NIGER_API_URL=https://api.airtel.ne/sms/send
+AIRTEL_NIGER_API_KEY=votre_cle_api_airtel
+AIRTEL_NIGER_SENDER=MonSaaS
+```
+
+### Option 4 : Orange Niger
+
+1. Creer un compte sur [developer.orange.com](https://developer.orange.com)
+2. Creer une application et activer l'API SMS
+3. Recuperer les identifiants
+
+```env
+SMS_PROVIDER=orange_niger
+ORANGE_NIGER_API_URL=https://api.orange.com/sms/ne/v1/send
+ORANGE_NIGER_CLIENT_ID=votre_client_id
+ORANGE_NIGER_CLIENT_SECRET=votre_client_secret
+ORANGE_NIGER_SENDER=MonSaaS
+```
+
+### Option 5 : Android Gateway (phone physique)
+
+1. Installer l'application **SMS Gateway** sur un Android
+2. Lancer l'app et noter l'URL IP locale
+3. Configurer la cle API dans l'app
+
+```env
+SMS_PROVIDER=android_gateway
+ANDROID_GATEWAY_URL=http://192.168.1.100:8080
+ANDROID_GATEWAY_KEY=votre_cle_gateway
+```
+
+### Option 6 : Twilio
 
 1. Creer un compte sur [twilio.com](https://www.twilio.com/try-twilio)
-2. Recuperer vos identifiants dans le [Console Twilio](https://console.twilio.com)
-3. Acheter un numero de telephone Twilio
+2. Acheter un numero de telephone
 
 ```env
 SMS_PROVIDER=twilio
@@ -106,80 +145,78 @@ TWILIO_AUTH_TOKEN=your_auth_token
 TWILIO_PHONE_NUMBER=+1234567890
 ```
 
-### Option 3 : Free Mobile (gratuit)
-
-1. Avoir un abonnement Free Mobile avec l'option SMS
-2. Activer l'API SMS sur [mobile.free.fr](https://mobile.free.fr)
-3. Recuperer votre identifiant et mot de passe
-
-```env
-SMS_PROVIDER=freemobile
-FREEMOBILE_USER=0612345678
-FREEMOBILE_PASS=votre_mot_de_passe_sms
-```
-
-> **Note :** Free Mobile envoie uniquement a votre propre numero Free.
-
 ---
 
 ## Utilisation de l'API
 
-Dans toutes les requetes, ajoutez le header :
+### Authentification
 
-```
-X-API-Key: votre-cle-api
-```
+**Routes `/api/clients/*` et `/api/messages/*` :** Header `X-API-Key`
 
-### Gestion des clients
+**Route `/api/send` :** Header `Authorization: Bearer <TOKEN>`
 
-#### Ajouter un client
+---
+
+### Envoyer un SMS directement (compatible SaaS)
 
 ```bash
-curl -X POST http://localhost:8000/api/clients/ \
-  -H "X-API-Key: mon-cle-securisee-2024" \
+curl -X POST http://localhost:8000/api/send \
+  -H "Authorization: Bearer mon-api-key-securise-2024" \
   -H "Content-Type: application/json" \
   -d '{
-    "name": "Jean Dupont",
-    "phone": "+33612345678",
-    "tags": "vip,premium"
+    "to": "+22712345678",
+    "text": "Bonjour, votre commande est prete !"
   }'
 ```
 
 **Reponse :**
 ```json
 {
-  "id": 1,
-  "name": "Jean Dupont",
-  "phone": "+33612345678",
-  "tags": "vip,premium",
-  "active": true,
-  "created_at": "2024-01-15 10:30:00"
+  "success": true,
+  "message_id": 1,
+  "provider_id": "moov-12345",
+  "status": "sent"
 }
+```
+
+### Gestion des clients
+
+#### Ajouter un client (Niger)
+
+```bash
+curl -X POST http://localhost:8000/api/clients/ \
+  -H "X-API-Key: mon-api-key-securise-2024" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Amadou Boubacar",
+    "phone": "+22712345678",
+    "tags": "vip,niamey"
+  }'
 ```
 
 #### Lister tous les clients
 
 ```bash
 curl http://localhost:8000/api/clients/ \
-  -H "X-API-Key: mon-cle-securisee-2024"
+  -H "X-API-Key: mon-api-key-securise-2024"
 ```
 
 #### Filtrer par tag
 
 ```bash
 curl "http://localhost:8000/api/clients/?tag=vip" \
-  -H "X-API-Key: mon-cle-securisee-2024"
+  -H "X-API-Key: mon-api-key-securise-2024"
 ```
 
 #### Modifier un client
 
 ```bash
 curl -X PUT http://localhost:8000/api/clients/1 \
-  -H "X-API-Key: mon-cle-securisee-2024" \
+  -H "X-API-Key: mon-api-key-securise-2024" \
   -H "Content-Type: application/json" \
   -d '{
-    "name": "Jean-Pierre Dupont",
-    "tags": "vip,premium,nouveau"
+    "name": "Amadou Boubacar",
+    "tags": "vip,premium,niamey"
   }'
 ```
 
@@ -187,29 +224,20 @@ curl -X PUT http://localhost:8000/api/clients/1 \
 
 ```bash
 curl -X DELETE http://localhost:8000/api/clients/1 \
-  -H "X-API-Key: mon-cle-securisee-2024"
+  -H "X-API-Key: mon-api-key-securise-2024"
 ```
 
 #### Importer plusieurs clients
 
 ```bash
 curl -X POST http://localhost:8000/api/clients/import \
-  -H "X-API-Key: mon-cle-securisee-2024" \
+  -H "X-API-Key: mon-api-key-securise-2024" \
   -H "Content-Type: application/json" \
   -d '[
-    {"name": "Alice Martin", "phone": "+33611111111", "tags": "vip"},
-    {"name": "Bob Durand", "phone": "+33622222222", "tags": "premium"},
-    {"name": "Claire Leroy", "phone": "+33633333333", "tags": ""}
+    {"name": "Amadou Boubacar", "phone": "+22712345678", "tags": "vip"},
+    {"name": "Fatima Abdou", "phone": "+22787654321", "tags": "premium"},
+    {"name": "Ibrahim Mahamadou", "phone": "+22790123456", "tags": ""}
   ]'
-```
-
-**Reponse :**
-```json
-{
-  "imported": 3,
-  "skipped": 0,
-  "total": 3
-}
 ```
 
 ---
@@ -220,10 +248,10 @@ curl -X POST http://localhost:8000/api/clients/import \
 
 ```bash
 curl -X POST http://localhost:8000/api/messages/send \
-  -H "X-API-Key: mon-cle-securisee-2024" \
+  -H "X-API-Key: mon-api-key-securise-2024" \
   -H "Content-Type: application/json" \
   -d '{
-    "content": "Bonjour ! Ceci est un test de notification SMS."
+    "content": "Promo : -20% sur toute la boutique aujourd hui !"
   }'
 ```
 
@@ -231,7 +259,7 @@ curl -X POST http://localhost:8000/api/messages/send \
 
 ```bash
 curl -X POST http://localhost:8000/api/messages/send \
-  -H "X-API-Key: mon-cle-securisee-2024" \
+  -H "X-API-Key: mon-api-key-securise-2024" \
   -H "Content-Type: application/json" \
   -d '{
     "content": "Offre speciale pour vous !",
@@ -243,10 +271,10 @@ curl -X POST http://localhost:8000/api/messages/send \
 
 ```bash
 curl -X POST http://localhost:8000/api/messages/send \
-  -H "X-API-Key: mon-cle-securisee-2024" \
+  -H "X-API-Key: mon-api-key-securise-2024" \
   -H "Content-Type: application/json" \
   -d '{
-    "content": "Promo exclusive pour nos clients VIP !",
+    "content": "Promo VIP : -30% exclusif !",
     "tags": "vip"
   }'
 ```
@@ -255,11 +283,11 @@ curl -X POST http://localhost:8000/api/messages/send \
 
 ```bash
 curl -X POST http://localhost:8000/api/messages/bulk \
-  -H "X-API-Key: mon-cle-securisee-2024" \
+  -H "X-API-Key: mon-api-key-securise-2024" \
   -H "Content-Type: application/json" \
   -d '{
     "content": "Notification importante",
-    "phones": ["+33612345678", "+33698765432", "+33611111111"]
+    "phones": ["+22712345678", "+22787654321", "+22790123456"]
   }'
 ```
 
@@ -267,32 +295,18 @@ curl -X POST http://localhost:8000/api/messages/bulk \
 
 ### Historique et statistiques
 
-#### Voir l'historique des messages
+#### Voir l'historique
 
 ```bash
 curl http://localhost:8000/api/messages/ \
-  -H "X-API-Key: mon-cle-securisee-2024"
-```
-
-#### Voir les details d'un message
-
-```bash
-curl http://localhost:8000/api/messages/1 \
-  -H "X-API-Key: mon-cle-securisee-2024"
-```
-
-#### Voir les destinataires d'un message
-
-```bash
-curl http://localhost:8000/api/messages/1/recipients \
-  -H "X-API-Key: mon-cle-securisee-2024"
+  -H "X-API-Key: mon-api-key-securise-2024"
 ```
 
 #### Voir les statistiques
 
 ```bash
 curl http://localhost:8000/api/messages/stats/overview \
-  -H "X-API-Key: mon-cle-securisee-2024"
+  -H "X-API-Key: mon-api-key-securise-2024"
 ```
 
 **Reponse :**
@@ -307,35 +321,81 @@ curl http://localhost:8000/api/messages/stats/overview \
 
 ---
 
+## Integration dans votre SaaS
+
+### Variables d'environnement (cote serveur)
+
+```env
+SMS_API_URL=https://mon-api-sms.up.railway.app
+SMS_API_TOKEN=mon-api-key-securise-2024
+```
+
+### Route securisee (server.ts / Express)
+
+```typescript
+import axios from 'axios';
+
+app.post("/api/sms/send", async (req, res) => {
+  try {
+    const { phone, message } = req.body;
+    
+    const response = await axios.post(
+      `${process.env.SMS_API_URL}/api/send`,
+      { to: phone, text: message },
+      {
+        headers: {
+          'Authorization': `Bearer ${process.env.SMS_API_TOKEN}`,
+          'Content-Type': 'application/json'
+        }
+      }
+    );
+
+    res.json({ success: true, data: response.data });
+  } catch (error: any) {
+    console.error("Erreur SMS :", error.message);
+    res.status(500).json({ error: "Impossible d'envoyer le SMS" });
+  }
+});
+```
+
+### Cote frontend (JavaScript)
+
+```javascript
+const sendSMS = async (phone, message) => {
+  const response = await fetch("https://mon-saas.com/api/sms/send", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ phone, message })
+  });
+  return response.json();
+};
+
+// Utilisation
+sendSMS("+22712345678", "Votre commande est prete !");
+```
+
+---
+
 ## Utilisation avec Python
 
 ```python
 import httpx
 
-API_URL = "http://localhost:8000"
-API_KEY = "mon-cle-securisee-2024"
-headers = {"X-API-Key": API_KEY}
+API_URL = "https://mon-api-sms.up.railway.app"
+API_KEY = "mon-api-key-securise-2024"
+
+# Envoyer un SMS directement
+response = httpx.post(f"{API_URL}/api/send", 
+    json={"to": "+22712345678", "text": "Bonjour !"},
+    headers={"Authorization": f"Bearer {API_KEY}"}
+)
+print(response.json())
 
 # Ajouter un client
-response = httpx.post(f"{API_URL}/api/clients/", json={
-    "name": "Jean Dupont",
-    "phone": "+33612345678",
-    "tags": "vip"
-}, headers=headers)
-print(response.json())
-
-# Envoyer un SMS
-response = httpx.post(f"{API_URL}/api/messages/send", json={
-    "content": "Bonjour Jean, votre commande est prete !",
-    "recipient_ids": [1]
-}, headers=headers)
-print(response.json())
-
-# Envoyer a tous les clients VIP
-response = httpx.post(f"{API_URL}/api/messages/send", json={
-    "content": "Offre exclusive VIP : -30% sur toute la boutique !",
-    "tags": "vip"
-}, headers=headers)
+response = httpx.post(f"{API_URL}/api/clients/", 
+    json={"name": "Amadou", "phone": "+22712345678", "tags": "vip"},
+    headers={"X-API-Key": API_KEY}
+)
 print(response.json())
 ```
 
@@ -344,36 +404,20 @@ print(response.json())
 ## Utilisation avec JavaScript (fetch)
 
 ```javascript
-const API_URL = "http://localhost:8000";
-const API_KEY = "mon-cle-securisee-2024";
-
-const headers = {
-  "X-API-Key": API_KEY,
-  "Content-Type": "application/json"
-};
-
-// Ajouter un client
-const addClient = async () => {
-  const response = await fetch(`${API_URL}/api/clients/`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({
-      name: "Jean Dupont",
-      phone: "+33612345678",
-      tags: "vip"
-    })
-  });
-  return response.json();
-};
+const API_URL = "https://mon-api-sms.up.railway.app";
+const API_KEY = "mon-api-key-securise-2024";
 
 // Envoyer un SMS
 const sendSMS = async () => {
-  const response = await fetch(`${API_URL}/api/messages/send`, {
+  const response = await fetch(`${API_URL}/api/send`, {
     method: "POST",
-    headers,
+    headers: {
+      "Authorization": `Bearer ${API_KEY}`,
+      "Content-Type": "application/json"
+    },
     body: JSON.stringify({
-      content: "Bonjour ! Votre commande est prete.",
-      tags: "vip"
+      to: "+22712345678",
+      text: "Votre commande est prete !"
     })
   });
   return response.json();
@@ -394,11 +438,14 @@ sms-notifications-api/
 │   │   └── schemas.py       # Modeles Pydantic (validation)
 │   ├── routes/
 │   │   ├── clients.py       # CRUD clients
-│   │   └── messages.py      # Envoi de messages
+│   │   ├── messages.py      # Envoi de messages (batch)
+│   │   └── sms_direct.py    # Endpoint /api/send (compatible SaaS)
 │   └── services/
-│       └── sms_service.py   # Providers SMS (Twilio, Free, Console)
+│       └── sms_service.py   # Providers SMS (Niger + International)
 ├── .env.example             # Modele de configuration
 ├── .gitignore               # Fichiers ignores par git
+├── Dockerfile               # Image Docker
+├── docker-compose.yml       # Lancement Docker
 ├── requirements.txt         # Dependances Python
 ├── run.bat                  # Script de lancement (Windows)
 └── README.md                # Ce fichier
@@ -406,53 +453,62 @@ sms-notifications-api/
 
 ---
 
+## Providers SMS disponibles
+
+| Provider | Variable | Niger | International | Prix |
+|----------|----------|-------|---------------|------|
+| **Moov Africa Niger** | `moov_niger` | ✅ | ❌ | Payant |
+| **Airtel Niger** | `airtel_niger` | ✅ | ❌ | Payant |
+| **Orange Niger** | `orange_niger` | ✅ | ❌ | Payant |
+| **Twilio** | `twilio` | ✅ | ✅ | Payant |
+| **Android Gateway** | `android_gateway` | ✅ | ✅ | Gratuit |
+| **Console** | `console` | - | - | Gratuit (test) |
+
+---
+
 ## Base de donnees
 
 SQLite automatiquement cree au premier lancement (`sms_notifications.db`).
 
-### Tables
-
 | Table | Description |
 |-------|-------------|
-| `clients` | Nom, telephone, tags, statut actif/inactif |
+| `clients` | Nom, telephone (+227...), tags, statut actif/inactif |
 | `messages` | Contenu du message, statut, nombre de destinataires |
-| `message_recipients` | Lien entre message et client, statut d'envoi par destinataire |
+| `message_recipients` | Lien entre message et client, statut d'envoi |
 
 ---
 
 ## Securite
 
-- **Cle API** : Toutes les routes `/api/*` necessitent le header `X-API-Key`
-- **CORS** : Configure pour accepter les requetes depuis n'importe quel domaine (a restreindre en production)
-- **Fichier .env** : Ne jamais le commit sur Git (deja ignore dans `.gitignore`)
+- **Cle API** : Routes `/api/clients/*` et `/api/messages/*` necessitent `X-API-Key`
+- **Bearer token** : Route `/api/send` necessite `Authorization: Bearer <TOKEN>`
+- **CORS** : Configure pour accepter les requetes depuis n'importe quel domaine
+- **Fichier .env** : Ne jamais le commit sur Git (deja ignore)
 
 ---
 
-## Deploiement en production
+## Deploiement
 
-### Avec Gunicorn (Linux/Mac)
+### Docker (recommande)
+
+```bash
+docker-compose up -d
+```
+
+### Gunicorn (Linux/Mac)
 
 ```bash
 pip install gunicorn
 gunicorn app.main:app -w 4 -k uvicorn.workers.UvicornWorker -b 0.0.0.0:8000
 ```
 
-### Avec Docker
+### Railway / Render
 
-```dockerfile
-FROM python:3.12-slim
-WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-COPY . .
-EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
-```
-
-```bash
-docker build -t sms-api .
-docker run -d -p 8000:8000 --env-file .env sms-api
-```
+1. Push le code sur GitHub
+2. Creer un service sur [railway.app](https://railway.app) ou [render.com](https://render.com)
+3. Connecter le repo GitHub
+4. Ajouter les variables d'environnement (.env)
+5. Deployer
 
 ---
 
@@ -460,10 +516,11 @@ docker run -d -p 8000:8000 --env-file .env sms-api
 
 | Erreur | Solution |
 |--------|----------|
-| `ModuleNotFoundError: No module named 'app'` | Lancez la commande depuis le dossier du projet |
-| `Cl API invalide` | Verifiez le header `X-API-Key` et le fichier `.env` |
+| `ModuleNotFoundError: No module named 'app'` | Lancez depuis le dossier du projet |
+| `Cle API invalide` | Verifiez le header `X-API-Key` ou `Authorization: Bearer` |
 | `Aucun destinataire trouve` | Ajoutez des clients avant d'envoyer |
 | Port 8000 deja utilise | Changez de port : `--port 8001` |
+| SMS non recu (Niger) | Verifiez que le provider est configure dans `.env` |
 
 ---
 
