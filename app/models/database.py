@@ -1,7 +1,11 @@
+import os
 import sqlite3
+from pathlib import Path
 from contextlib import contextmanager
 
-DB_PATH = "sms_notifications.db"
+DATA_DIR = Path(os.getenv("DATA_DIR", "."))
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+DB_PATH = DATA_DIR / "sms_notifications.db"
 
 
 def get_db() -> sqlite3.Connection:
